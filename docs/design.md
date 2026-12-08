@@ -1,12 +1,13 @@
 # Design Doc v0 — Fund Document Reconciler
 
-Status: draft v0 (Step 0). Author: Sophia Buck. Last updated: 2026-12-08.
+Status: v0 (Step 0). Author: Sophia Buck. Last updated: 2026-12-08.
 
 ## 1. Problem
 
 Every quarter, a fund administrator or fund CFO team sends investors (LPs) hundreds of documents:
 capital call notices, partner capital account statements and K-1s. Each document must match the
-fund's books exactly: the right LP name, the right amounts, the right ownership percentage.
+fund's books exactly: the right LP name, the right amounts, the right ownership percentage, and be
+delivered to the right LP. Sending one LP's statement to another is a confidentiality breach.
 
 Today this is checked by hand, usually by spot-checking a sample. Errors that slip through reach
 investors, damage trust and lead to reissued statements and audit findings.
@@ -16,17 +17,21 @@ investors, damage trust and lead to reissued statements and audit findings.
 | User | What they need |
 | --- | --- |
 | Fund accountant / senior associate | Check every document in a batch, not a sample, and see exactly which fields are wrong |
-| Fund controller / CFO | Confidence that nothing goes out wrong; an audit trail of what was checked |
+| Fund controller / CFO | Confidence that nothing goes out wrong; an audit trail of what was checked; a rule set they can extend as new edge cases come up, without rewriting the system. |
 | Auditor (secondary) | Evidence that 100% of investor documents were reconciled to the ledger |
+| Investor (indirect stakeholder; receives the documents) | Evidence that each document matches the fund's records, and a way to trace where each number comes from and compare it quickly with their own records. |
 
 ## 3. Goal
 
-Given a batch of LP documents (PDFs) and the fund's ledger (source of truth), the system:
+Given a batch of LP documents (PDFs) and the fund's records, which together are the source of truth
+(fund accounting records, the fund workbook, the allocation schedule, and CRM data on investors,
+their contacts and assigned roles), the system:
 
 1. Reads every document and extracts the key fields into structured data
 2. Reconciles each field against the ledger with deterministic code
-3. Produces an exception list: document, field, expected value, actual value, reason
-4. Routes low-confidence extractions to a human-review queue instead of guessing
+3. Checks each document's recipients against the investor contacts in the CRM
+4. Produces an exception list: document, field, expected value, actual value, reason
+5. Routes low-confidence extractions to a human-review queue instead of guessing
 
 ## 4. Scope
 
@@ -34,6 +39,7 @@ Given a batch of LP documents (PDFs) and the fund's ledger (source of truth), th
 - Document types: capital call notices and partner capital account statements
 - One synthetic VC fund (~50 LPs, 4 capital calls, 2 distributions)
 - Text PDFs and scanned PDFs
+- Recipient check: each document's recipients match the investor's contact record in the CRM
 - An evaluation suite with a known answer key
 
 **Out of scope (v1):**
@@ -60,6 +66,7 @@ Initial targets; revisit after the baseline in Step 5.
 | Field extraction accuracy | Share of extracted fields that exactly match the truth | ≥ 98% |
 | Cost per document | LLM API cost per document | Measure, then reduce |
 | Latency per document | Seconds from upload to result | Measure, then reduce |
+| Wrong-recipient detection recall | Share of documents with a wrong recipient that the system flags | 100% |
 
 ## 7. Architecture (planned)
 
