@@ -1,4 +1,4 @@
-# fund-doc-reconciler
+# fund_doc_reconciler
 
 An LLM pipeline that reads LP documents (capital call notices, capital account statements),
 extracts the key fields, and reconciles every field against the fund ledger, with an evaluation
